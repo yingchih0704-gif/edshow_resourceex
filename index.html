@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教育策展與實踐：資源爭取 Pitch 實戰練習單</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- jsPDF & html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        /* 隱藏列印時不必要的元素 */
+        @media print {
+            .no-print { display: none !important; }
+            .print-content { box-shadow: none !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen py-8 px-4">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef } = React;
+
+        const NegotiationWorksheet = () => {
+            const [formData, setFormData] = useState({
+                teamName: '',
+                members: '',
+                date: new Date().toISOString().split('T')[0],
+                q1_taboo1: '',
+                q1_taboo2: '',
+                q2_hook: '',
+                offer_solution1: '',
+                offer_solution2: '',
+                offer_creative: '',
+                objection_response: '',
+                peer_team_name: '', // 新增欄位：受評組別名稱
+                peer_connection: '0',
+                peer_offer: '0',
+                peer_trust: '0',
+                peer_feedback: ''
+            });
+
+            const printRef = useRef(null);
+            const [isGenerating, setIsGenerating] = useState(false);
+
+            const handleChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({
+                    ...prev,
+                    [name]: value
+                }));
+            };
+
+            const handleDownloadPdf = async () => {
+                if (!printRef.current) return;
+                setIsGenerating(true);
+
+                try {
+                    // 等待 UI 更新
+                    await new Promise(resolve => setTimeout(resolve, 100));
+
+                    const element = printRef.current;
+                    const canvas = await html2canvas(element, {
+                        scale: 2,
+                        useCORS: true,
+                        logging: false,
+                        backgroundColor: '#ffffff',
+                        windowWidth: element.scrollWidth,
+                        windowHeight: element.scrollHeight
+                    });
+
+                    const imgData = canvas.toDataURL('image/png');
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF({
+                        orientation: 'portrait',
+                        unit: 'mm',
+                        format: 'a4'
+                    });
+
+                    const imgWidth = 210;
+                    const pageHeight = 297;
+                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                    let heightLeft = imgHeight;
+                    let position = 0;
+
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+
+                    while (heightLeft >= 0) {
+                        position = heightLeft - imgHeight;
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                        heightLeft -= pageHeight;
+                    }
+
+                    pdf.save(`資源爭取談判練習單_${formData.teamName || '未命名'}.pdf`);
+                } catch (error) {
+                    console.error('PDF generation failed', error);
+                    alert('PDF 生成失敗，建議使用瀏覽器的「列印 (Ctrl+P) -> 另存為 PDF」功能。');
+                } finally {
+                    setIsGenerating(false);
+                }
+            };
+
+            return (
+                <div className="font-sans">
+                    {/* 控制列 */}
+                    <div className="max-w-4xl mx-auto mb-6 flex justify-between items-center bg-white p-4 rounded-lg shadow-sm no-print">
+                        <h1 className="text-xl font-bold text-gray-800">教育策展與實踐：資源爭取 Pitch 實戰練習單</h1>
+                        <button
+                            onClick={handleDownloadPdf}
+                            disabled={isGenerating}
+                            className={`flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors ${isGenerating ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        >
+                            {isGenerating ? (
+                                <span><i className="fas fa-spinner fa-spin"></i> 生成中...</span>
+                            ) : (
+                                <span><i className="fas fa-file-pdf"></i> 下載 PDF</span>
+                            )}
+                        </button>
+                    </div>
+
+                    {/* 主要工作表區域 */}
+                    <div 
+                        ref={printRef} 
+                        className="print-content max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-lg text-gray-800"
+                    >
+                        {/* 頁首資訊 */}
+                        <div className="border-b-2 border-gray-200 pb-6 mb-8">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div className="flex flex-col">
+                                    <label className="text-sm font-semibold text-gray-500 mb-1 flex items-center gap-1">
+                                        <i className="fas fa-users"></i> 我方組別
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="teamName"
+                                        value={formData.teamName}
+                                        onChange={handleChange}
+                                        placeholder="輸入我方組別名稱"
+                                        className="border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-200 outline-none"
+                                    />
+                                </div>
+                                <div className="flex flex-col">
+                                    <label className="text-sm font-semibold text-gray-500 mb-1">組員姓名</label>
+                                    <input
+                                        type="text"
+                                        name="members"
+                                        value={formData.members}
+                                        onChange={handleChange}
+                                        placeholder="輸入組員姓名"
+                                        className="border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-200 outline-none"
+                                    />
+                                </div>
+                                <div className="flex flex-col">
+                                    <label className="text-sm font-semibold text-gray-500 mb-1 flex items-center gap-1">
+                                        <i className="fas fa-calendar"></i> 日期
+                                    </label>
+                                    <input
+                                        type="date"
+                                        name="date"
+                                        value={formData.date}
+                                        onChange={handleChange}
+                                        className="border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-200 outline-none"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 練習情境 */}
+                        <section className="mb-8 bg-blue-50 p-6 rounded-lg border border-blue-100">
+                            <h2 className="text-lg font-bold text-blue-800 mb-3 flex items-center gap-2">
+                                📍 練習情境 (Scenario)
+                            </h2>
+                            <ul className="space-y-2 text-sm text-gray-700 list-disc list-inside">
+                                <li><strong>目標：</strong> 希望能免費借用學校附近的「獨立書店」舉辦為期兩天的繪本展。</li>
+                                <li><strong>對象：</strong> 書店老闆（一位注重選書品味，但擔心活動會干擾老客人的經營者）。</li>
+                                <li><strong>資源需求：</strong> 書店二樓空間、電力、簡單的桌椅。</li>
+                            </ul>
+                        </section>
+
+                        {/* 第一階段 */}
+                        <section className="mb-10">
+                            <div className="flex items-center gap-2 mb-4 border-l-4 border-indigo-500 pl-3">
+                                <h2 className="text-xl font-bold text-gray-800">第一階段：開場與連結 (The Hook)</h2>
+                                <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded">從「自我中心」轉向「創造價值」</span>
+                            </div>
+
+                            <div className="grid md:grid-cols-2 gap-4 mb-6">
+                                <div className="bg-red-50 p-4 rounded border border-red-100">
+                                    <h3 className="text-red-700 font-bold mb-2 flex items-center gap-2">
+                                        <i className="fas fa-times-circle"></i> 錯誤示範
+                                    </h3>
+                                    <p className="text-sm text-gray-600 italic">
+                                        「老闆你好，我們是教育系的學生，因為經費不足，想借你們的場地辦展覽，大概兩天，我們會盡量安靜。」
+                                    </p>
+                                </div>
+                                <div className="bg-green-50 p-4 rounded border border-green-100">
+                                    <h3 className="text-green-700 font-bold mb-2 flex items-center gap-2">
+                                        <i className="fas fa-check-circle"></i> 正確示範
+                                    </h3>
+                                    <p className="text-sm text-gray-600">
+                                        「老闆你好，我們是教育系的策展團隊。我們發現您的書店有很多優質的兒童繪本，和我們這次『親子共讀』的策展理念非常契合。我們想策劃一個活動，能<strong className="text-green-800">把學校裡的家長人潮帶進您的書店</strong>。」
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="space-y-4 bg-gray-50 p-5 rounded-lg border border-gray-200">
+                                <h3 className="font-bold text-gray-700 flex items-center gap-2">
+                                    <i className="fas fa-exclamation-circle text-orange-500"></i> 小組討論與作答
+                                </h3>
+                                
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Q1. 為什麼老闆會拒絕「錯誤示範」？請指出這段話犯了哪兩個忌諱？</label>
+                                    <div className="grid gap-3">
+                                        <input
+                                            name="q1_taboo1"
+                                            value={formData.q1_taboo1}
+                                            onChange={handleChange}
+                                            placeholder="忌諱 1 (例如：只談自己需求...)"
+                                            className="w-full border border-gray-300 rounded p-2 text-sm focus:ring-2 focus:ring-indigo-200 outline-none"
+                                        />
+                                        <input
+                                            name="q1_taboo2"
+                                            value={formData.q1_taboo2}
+                                            onChange={handleChange}
+                                            placeholder="忌諱 2"
+                                            className="w-full border border-gray-300 rounded p-2 text-sm focus:ring-2 focus:ring-indigo-200 outline-none"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Q2. 「正確示範」中，哪一句話是吸引老闆繼續聽下去的「鉤子 (Hook)」？</label>
+                                    <input
+                                        name="q2_hook"
+                                        value={formData.q2_hook}
+                                        onChange={handleChange}
+                                        placeholder="請輸入關鍵句"
+                                        className="w-full border border-gray-300 rounded p-2 text-sm focus:ring-2 focus:ring-indigo-200 outline-none"
+                                    />
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* 第二階段 */}
+                        <section className="mb-10">
+                            <div className="flex items-center gap-2 mb-4 border-l-4 border-blue-500 pl-3">
+                                <h2 className="text-xl font-bold text-gray-800">第二階段：提出方案與互惠 (The Offer)</h2>
+                                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">強調你能解決對方的什麼問題</span>
+                            </div>
+
+                            <div className="bg-white border border-gray-200 rounded-lg overflow-hidden mb-6">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-gray-100 text-gray-700">
+                                        <tr>
+                                            <th className="p-3 text-left w-1/3 border-b">我方提供的資源 (We Give)</th>
+                                            <th className="p-3 text-left border-b">解決老闆的痛點 (Solution)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100">
+                                        <tr className="bg-gray-50">
+                                            <td className="p-3 font-medium text-gray-700">宣傳單發送鄰近小學</td>
+                                            <td className="p-3 text-gray-500">(範例) 解決知名度不足，拓展在地親子客群。</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="p-3 font-medium text-gray-700">看展購書 9 折券</td>
+                                            <td className="p-3">
+                                                <textarea
+                                                    name="offer_solution1"
+                                                    value={formData.offer_solution1}
+                                                    onChange={handleChange}
+                                                    placeholder="這解決了老闆的什麼問題？"
+                                                    rows="2"
+                                                    className="w-full border border-gray-300 rounded p-2 text-sm focus:ring-2 focus:ring-blue-200 outline-none resize-none"
+                                                ></textarea>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td className="p-3 font-medium text-gray-700">提供活動紀錄影片</td>
+                                            <td className="p-3">
+                                                <textarea
+                                                    name="offer_solution2"
+                                                    value={formData.offer_solution2}
+                                                    onChange={handleChange}
+                                                    placeholder="老闆可以用這個做什麼？"
+                                                    rows="2"
+                                                    className="w-full border border-gray-300 rounded p-2 text-sm focus:ring-2 focus:ring-blue-200 outline-none resize-none"
+                                                ></textarea>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div className="bg-yellow-50 p-5 rounded-lg border border-yellow-200">
+                                <h3 className="font-bold text-yellow-800 flex items-center gap-2 mb-2">
+                                    <i className="fas fa-lightbulb"></i> 進階挑戰：創意提案
+                                </h3>
+                                <label className="block text-sm text-gray-700 mb-2">除了以上三點，你們還能想到什麼「零成本」但老闆會開心的互惠條件？</label>
+                                <input
+                                    name="offer_creative"
+                                    value={formData.offer_creative}
+                                    onChange={handleChange}
+                                    placeholder="輸入你們的創意提案..."
+                                    className="w-full border border-yellow-300 bg-white rounded p-3 text-sm focus:ring-2 focus:ring-yellow-200 outline-none"
+                                />
+                            </div>
+                        </section>
+
+                        {/* 第三階段 */}
+                        <section className="mb-10">
+                            <div className="flex items-center gap-2 mb-4 border-l-4 border-purple-500 pl-3">
+                                <h2 className="text-xl font-bold text-gray-800">第三階段：應對拒絕與退讓 (Handling Objections)</h2>
+                                <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">預判風險與主動解題</span>
+                            </div>
+
+                            <div className="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                                <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                                    <i className="fas fa-comments text-purple-600"></i> 換位思考練習
+                                </h3>
+                                
+                                <div className="bg-white p-4 rounded border border-gray-200 mb-4 shadow-sm">
+                                    <strong className="text-gray-800 block mb-1">老闆的新考題：</strong>
+                                    <p className="text-gray-600 italic">
+                                        「但我二樓的空間很小耶，你們那麼多人擠進來，會不會影響動線，讓想買書的客人進不來？」
+                                    </p>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <label className="block text-sm font-medium text-gray-700">你們的回答：</label>
+                                    <p className="text-xs text-gray-500 mb-1">提示：運用「理解擔憂 + 具體解法 + 試探意願」的公式</p>
+                                    <textarea
+                                        name="objection_response"
+                                        value={formData.objection_response}
+                                        onChange={handleChange}
+                                        placeholder={`老闆，我理解您擔心...\n針對這一點，我們的規劃是...\n這樣是否能讓您比較不擔心動線的問題？`}
+                                        rows="5"
+                                        className="w-full border border-gray-300 rounded p-3 text-sm focus:ring-2 focus:ring-purple-200 outline-none leading-relaxed"
+                                    ></textarea>
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* 同儕互評 */}
+                        <section>
+                            <div className="flex items-center gap-2 mb-4 border-l-4 border-gray-700 pl-3">
+                                <h2 className="text-xl font-bold text-gray-800">第四階段：同儕互評 (Peer Review)</h2>
+                            </div>
+
+                            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 pb-4 border-b border-gray-100">
+                                    <div className="flex items-center gap-2 text-gray-600 text-sm mb-2 sm:mb-0">
+                                        <i className="fas fa-gavel"></i> 請與另一組交換進行 Pitch 演練
+                                    </div>
+                                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                                        <label className="text-sm font-semibold text-gray-700 whitespace-nowrap">
+                                            受評組別：
+                                        </label>
+                                        <input
+                                            type="text"
+                                            name="peer_team_name"
+                                            value={formData.peer_team_name}
+                                            onChange={handleChange}
+                                            placeholder="輸入對方組別名稱"
+                                            className="border border-gray-300 rounded p-1.5 text-sm focus:ring-2 focus:ring-blue-200 outline-none w-full sm:w-48"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid gap-6">
+                                    {[
+                                        { label: '連結力：開場是否吸引人？有提到對方的價值嗎？', name: 'peer_connection' },
+                                        { label: '互惠力：提出的交換條件是否具體且吸引人？', name: 'peer_offer' },
+                                        { label: '信任感：面對質疑時，是否沉穩並提出解決方案？', name: 'peer_trust' }
+                                    ].map((item, idx) => (
+                                        <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4 last:border-0">
+                                            <span className="text-sm font-medium text-gray-700 flex-1">{item.label}</span>
+                                            <div className="flex items-center gap-4">
+                                                <div className="flex gap-1">
+                                                    {[1, 2, 3, 4, 5].map((score) => (
+                                                        <label key={score} className="cursor-pointer">
+                                                            <input
+                                                                type="radio"
+                                                                name={item.name}
+                                                                value={score}
+                                                                checked={String(formData[item.name]) === String(score)}
+                                                                onChange={handleChange}
+                                                                className="sr-only peer"
+                                                            />
+                                                            <div className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center text-sm font-medium text-gray-500 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 hover:bg-gray-50 transition-all">
+                                                                {score}
+                                                            </div>
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    
+                                    <div className="pt-2">
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">建議與回饋：</label>
+                                        <textarea
+                                            name="peer_feedback"
+                                            value={formData.peer_feedback}
+                                            onChange={handleChange}
+                                            placeholder="寫下給對方的具體建議..."
+                                            rows="3"
+                                            className="w-full border border-gray-300 rounded p-2 text-sm focus:ring-2 focus:ring-gray-200 outline-none resize-none"
+                                        ></textarea>
+                                    </div>
+
+                                    <div className="flex justify-end pt-4 border-t border-gray-200">
+                                        <div className="text-xl font-bold text-gray-800">
+                                            總分： 
+                                            <span className="text-blue-600 ml-2">
+                                                {Number(formData.peer_connection) + Number(formData.peer_offer) + Number(formData.peer_trust)}
+                                            </span> 
+                                            <span className="text-gray-400 text-sm ml-1">/ 15</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* 頁尾版權 */}
+                        <div className="mt-12 text-center text-xs text-gray-400 border-t border-gray-100 pt-6">
+                            教育策展與實踐課程練習教材
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<NegotiationWorksheet />);
+    </script>
+</body>
+</html>
